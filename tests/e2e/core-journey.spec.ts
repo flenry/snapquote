@@ -117,7 +117,7 @@ test('customer books with photos, pays call-out fee, confirms, cancels, and owne
   await expect(page).toHaveURL(/\/bookings\/[A-Za-z0-9_-]{43}$/);
   const confirmationUrl = page.url();
   const bookingToken = confirmationUrl.split('/bookings/')[1]!;
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText(site.confirmation.title);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(site.confirmation.statusTitles.pending);
   await expect(page.getByText(site.testMode.order)).toBeVisible();
   await expect(banner(page)).toBeVisible();
   await expect(page.locator('[data-booking-status="pending"]')).toHaveText('Pending review');
@@ -157,18 +157,30 @@ test('customer books with photos, pays call-out fee, confirms, cancels, and owne
   await payButton.click();
   await expect(page).toHaveURL(confirmationUrl);
 
-  // Customer can cancel a pending booking until the owner accepts.
+  // Customer can cancel a pending booking until the owner accepts, then permanently delete it and its photos.
   await page.goto(`/book?job=${job.id}`);
   await page.locator(`#photo-input-${requiredPrompt.id}`).setInputFiles(DEMO_PHOTO);
   await fillCustomerAndCard(page, { customerName: 'Cancel Test', customerEmail: `cancel-${Date.now()}@example.com` });
   await payButton.click();
   await expect(page).toHaveURL(/\/bookings\/[A-Za-z0-9_-]{43}$/);
+  const cancelUrl = page.url();
+  const cancelToken = cancelUrl.split('/bookings/')[1]!;
+  const cancelPhotoSrc = await page.locator('figure img').first().getAttribute('src');
+  const cancelPhotoId = cancelPhotoSrc!.match(/^\/api\/photos\/(\d+)/)![1]!;
   await page.getByRole('button', { name: site.confirmation.cancelAction }).click();
   await expect(page.locator('[data-booking-status="cancelled"]')).toHaveText('Cancelled');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(site.confirmation.statusTitles.cancelled);
   await expect(page.getByText(/would be refunded/i)).toBeVisible();
   await expect(page.getByRole('button', { name: site.confirmation.cancelAction })).toBeHidden();
+  await expectAccessible(page, 'cancelled confirmation');
 
-  // 6. Owner sign-in page (no sign-up page) and optional full owner accept/decline/done flow when OWNER_PASSWORD is set.
+  await page.getByText(site.confirmation.deleteAction).click();
+  await page.getByRole('button', { name: site.confirmation.deleteConfirmAction }).click();
+  await expect(page).toHaveURL(/\/$/);
+  expect((await request.get(cancelUrl)).status()).toBe(404);
+  expect((await request.get(`/api/photos/${cancelPhotoId}?token=${cancelToken}`)).status()).toBe(404);
+
+  // 6. Owner sign-in page (no sign-up page) and optional full owner accept/done/decline flow when OWNER_PASSWORD is set.
   await page.goto('/owner');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(site.owner.signInTitle);
   await expect(page.getByRole('link', { name: /sign up/i })).toHaveCount(0);
@@ -197,26 +209,47 @@ test('customer books with photos, pays call-out fee, confirms, cancels, and owne
     }
     await expectAccessible(page, 'owner dashboard');
 
-    // Accept the booking and verify confirmation page reflects Accepted and hides Cancel.
+    // Accept -> verify confirmation heading and that Cancel is hidden.
     await cardForFirst.getByRole('button', { name: 'Accept' }).click();
     await expect(cardForFirst.locator('[data-booking-status="accepted"]')).toHaveText('Accepted');
-
     await page.goto(confirmationUrl);
     await expect(page.locator('[data-booking-status="accepted"]')).toHaveText('Accepted');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(site.confirmation.statusTitles.accepted);
     await expect(page.getByRole('button', { name: site.confirmation.cancelAction })).toBeHidden();
 
-    // Mark declined (checks refund wording) then mark done, then sign out.
+    // Mark done -> verify confirmation heading.
+    await page.goto('/owner');
+    await cardForFirst.getByRole('button', { name: 'Mark done' }).click();
+    await expect(cardForFirst.locator('[data-booking-status="done"]')).toHaveText('Done');
+    await page.goto(confirmationUrl);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(site.confirmation.statusTitles.done);
+
+    // Mark declined -> verify refund notice & confirmation heading, then sign out.
     await page.goto('/owner');
     await cardForFirst.getByRole('button', { name: 'Decline' }).click();
     await expect(cardForFirst.locator('[data-booking-status="declined"]')).toHaveText('Declined');
     await expect(cardForFirst).toContainText(/would be refunded/i);
-
-    await cardForFirst.getByRole('button', { name: 'Mark done' }).click();
-    await expect(cardForFirst.locator('[data-booking-status="done"]')).toHaveText('Done');
-
     await page.getByRole('button', { name: 'Sign out' }).click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(site.owner.signInTitle);
+
+    // Customer deletes the declined booking so the journey leaves no bookings behind.
+    await page.goto(confirmationUrl);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(site.confirmation.statusTitles.declined);
+    await page.getByText(site.confirmation.deleteAction).click();
+    await page.getByRole('button', { name: site.confirmation.deleteConfirmAction }).click();
+    await expect(page).toHaveURL(/\/$/);
+  } else {
+    // Without owner sign-in, cancel and delete the first booking so the live site stays clean.
+    await page.goto(confirmationUrl);
+    await page.getByRole('button', { name: site.confirmation.cancelAction }).click();
+    await expect(page.locator('[data-booking-status="cancelled"]')).toHaveText('Cancelled');
+    await page.getByText(site.confirmation.deleteAction).click();
+    await page.getByRole('button', { name: site.confirmation.deleteConfirmAction }).click();
+    await expect(page).toHaveURL(/\/$/);
   }
+
+  expect((await request.get(confirmationUrl)).status()).toBe(404);
+  expect((await request.get(`/api/photos/${photoId}?token=${bookingToken}`)).status()).toBe(404);
 
   // 7. Phone viewport (390px): no horizontal overflow, refusal alert scrolls into view and takes focus.
   await page.setViewportSize({ width: 390, height: 844 });
@@ -234,10 +267,15 @@ test('customer books with photos, pays call-out fee, confirms, cancels, and owne
   await expectAccessible(page, 'booking on phone');
   await page.setViewportSize({ width: 1280, height: 800 });
 
-  // 8. Missing routes and /api/health.
+  // 8. Missing routes, /book without a job (with real h1), and /api/health.
   const missing = await page.goto(`/bookings/${'x'.repeat(43)}`);
   expect(missing!.status()).toBe(404);
+  await page.goto('/book');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(site.booking.title);
+  await expect(page.getByText(site.booking.noJob.title)).toBeVisible();
+  await expectAccessible(page, 'book without job');
   await page.goto('/book?job=nonexistent');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(site.booking.title);
   await expect(page.getByText(site.booking.noJob.title)).toBeVisible();
 
   const health = await request.get('/api/health');
