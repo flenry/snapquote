@@ -25,6 +25,8 @@ There is no sign-up page. Set or rotate the trades owner password for `/owner` b
 
 ```sh
 printf 'your-strong-password\n' | DATABASE_URL=... pnpm owner:password
+# on the VM, inside the running product container (no pnpm in the production image):
+#   docker exec -i <container> node scripts/owner-password.mjs < password-file
 ```
 
 Inside the production standalone container:
@@ -41,6 +43,7 @@ Add one fictional pending test booking with a sample photo for each job (idempot
 
 ```sh
 DATABASE_URL=... pnpm demo:seed
+# on the VM: docker exec <container> node scripts/demo-seed.mjs
 ```
 
 Inside the production standalone container:
