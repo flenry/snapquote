@@ -19,9 +19,9 @@ describe('scripts in the production image', () => {
     expect(imported.filter((name) => !(name in pkg.dependencies))).toEqual([]);
   });
 
-  it.each(imported)('installs %s at the pinned version beside the scripts in the runtime image', (name) => {
+  it.each(imported)('installs %s at the pinned version and puts it beside the scripts in the runtime image', (name) => {
+    expect(dockerfile).toContain(`${name}@${pkg.dependencies[name]}`);
     const runtime = dockerfile.slice(dockerfile.lastIndexOf('FROM '));
-    expect(runtime).toContain(`${name}@${pkg.dependencies[name]}`);
-    expect(runtime).toMatch(/scripts/);
+    expect(runtime).toMatch(/COPY[^\n]*node_modules \.\/scripts\/node_modules/);
   });
 });
