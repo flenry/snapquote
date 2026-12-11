@@ -51,6 +51,7 @@ export function BookForm({
   const [state, action, pending] = useActionState(bookAction, none);
   const refusal = useRef<HTMLDivElement>(null);
   const fileInputs = useRef<Record<string, HTMLInputElement | null>>({});
+  const selectedFiles = useRef<Record<string, File>>({});
   const [previews, setPreviews] = useState<Record<string, PhotoPreview>>({});
   const [clientPhotoErrors, setClientPhotoErrors] = useState<Record<string, string>>({});
 
@@ -78,6 +79,7 @@ export function BookForm({
     if (!file) return;
 
     const clearPrevious = () => {
+      delete selectedFiles.current[promptId];
       setPreviews((prev) => {
         const old = prev[promptId];
         if (old) URL.revokeObjectURL(old.url);
@@ -119,6 +121,7 @@ export function BookForm({
       return;
     }
 
+    selectedFiles.current[promptId] = file;
     const url = URL.createObjectURL(file);
     setClientPhotoErrors((prev) => {
       const next = { ...prev };
@@ -136,6 +139,7 @@ export function BookForm({
   }
 
   function handleRemovePhoto(promptId: string) {
+    delete selectedFiles.current[promptId];
     if (fileInputs.current[promptId]) {
       fileInputs.current[promptId]!.value = '';
     }
@@ -151,6 +155,18 @@ export function BookForm({
       delete next[promptId];
       return next;
     });
+  }
+
+  function submitWithPhotos(formData: FormData) {
+    for (const prompt of prompts) {
+      const file = selectedFiles.current[prompt.id];
+      if (file) {
+        formData.set(`photo:${prompt.id}`, file);
+      } else {
+        formData.delete(`photo:${prompt.id}`);
+      }
+    }
+    action(formData);
   }
 
   return (
@@ -176,7 +192,7 @@ export function BookForm({
 
       <div className="grid items-start gap-8 lg:grid-cols-[0.95fr_1.15fr] lg:gap-12">
         {summary}
-        <form action={action} noValidate className="grid gap-8">
+        <form action={submitWithPhotos} noValidate className="grid gap-8">
           <input type="hidden" name="jobId" value={jobId} />
           <input type="hidden" name="key" value={checkoutKey} />
 
