@@ -62,8 +62,9 @@ export default function Home() {
                 <a
                   className={`k-btn w-full ${job.featured ? 'k-tint-2' : 'k-btn-secondary'}`}
                   href={`/book?job=${job.id}`}
+                  aria-label={`Book ${job.name}`}
                 >
-                  Book {job.name}
+                  Book this job
                 </a>
               </div>
             </Card>
