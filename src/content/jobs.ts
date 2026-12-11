@@ -59,7 +59,6 @@ export const store = {
       priceMax: 32000,
       calloutFee: 7500,
       featured: true,
-      badge: 'Most booked',
       photoPrompts: [
         {
           id: 'ceiling-spot',

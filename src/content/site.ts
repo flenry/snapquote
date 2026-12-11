@@ -21,7 +21,7 @@ export const site = {
     secondary: { label: 'How it works', href: '/#how-it-works' },
   },
   stats: [
-    { figure: '2 min', text: 'to snap photos and book' },
+    { figure: '1–3', text: 'guided photos per job' },
     { figure: 'Upfront', text: 'price range before you pay' },
     { figure: '0', text: 'accounts needed to book' },
   ],
