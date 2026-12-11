@@ -132,7 +132,7 @@ export default async function OwnerPage() {
                             <img
                               src={`/api/photos/${photo.id}`}
                               alt={photo.promptLabel}
-                              className="h-48 w-full rounded-control object-cover"
+                              className="aspect-[4/3] w-full rounded-card bg-surface-2 object-cover"
                             />
                             <figcaption className="k-small k-muted">{photo.promptLabel}</figcaption>
                           </figure>

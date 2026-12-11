@@ -85,7 +85,7 @@ export default async function BookingConfirmation({ params }: { params: Promise<
                       <img
                         src={`/api/photos/${photo.id}?token=${booking.token}`}
                         alt={photo.promptLabel}
-                        className="max-h-72 w-full rounded-control object-cover"
+                        className="aspect-[4/3] w-full rounded-card bg-surface-2 object-cover"
                       />
                       <figcaption className="k-small k-muted">{photo.promptLabel}</figcaption>
                     </figure>

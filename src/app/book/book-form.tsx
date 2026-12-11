@@ -246,7 +246,7 @@ export function BookForm({
                       <img
                         src={preview.url}
                         alt={`Preview for ${prompt.label}`}
-                        className="h-28 w-full rounded-control object-cover sm:w-[120px]"
+                        className="aspect-[4/3] w-full rounded-card bg-surface-2 object-cover sm:w-[140px]"
                       />
                       <div className="grid gap-3">
                         <p className="k-small [overflow-wrap:anywhere]">
