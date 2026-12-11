@@ -13,6 +13,7 @@
     "test": "vitest run",
     "build": "next build",
     "db:migrate": "drizzle-kit migrate",
+    "owner:password": "node scripts/owner-password.mjs",
     "test:e2e": "playwright test"
   },
   "dependencies": {
