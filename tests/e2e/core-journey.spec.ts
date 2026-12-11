@@ -137,12 +137,19 @@ test('customer books with photos, pays call-out fee, confirms, cancels, and owne
   await expect(page.locator('dl')).toContainText(formatMoney(job.calloutFee));
   await expect(page.locator('dl')).toContainText(email);
 
-  const img = page.locator('figure img').first();
+  const confirmImgs = page.locator('figure img');
+  const confirmImgCount = await confirmImgs.count();
+  expect(confirmImgCount).toBeGreaterThan(0);
+  const img = confirmImgs.first();
   await expect(img).toBeVisible();
   const imgSrc = await img.getAttribute('src');
   expect(imgSrc).toMatch(/^\/api\/photos\/\d+\?token=/);
   const photoId = imgSrc!.match(/^\/api\/photos\/(\d+)/)![1]!;
-  expect(await img.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0)).toBe(true);
+  for (let i = 0; i < confirmImgCount; i++) {
+    const item = confirmImgs.nth(i);
+    await expect(item).toBeVisible();
+    await expect.poll(() => item.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0)).toBe(true);
+  }
   await expectAccessible(page, 'confirmation');
 
   // Photo access control: denied without token or with wrong token, allowed with booking token.
@@ -195,9 +202,14 @@ test('customer books with photos, pays call-out fee, confirms, cancels, and owne
     const cardForFirst = page.locator(`[data-owner-booking="${bookingToken}"]`);
     await expect(cardForFirst).toBeVisible();
     await expect(cardForFirst).toContainText(email);
-    const ownerImg = cardForFirst.locator('figure img').first();
-    await expect(ownerImg).toBeVisible();
-    expect(await ownerImg.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0)).toBe(true);
+    const ownerImgs = page.locator('figure img');
+    const ownerImgCount = await ownerImgs.count();
+    expect(ownerImgCount).toBeGreaterThan(0);
+    for (let i = 0; i < ownerImgCount; i++) {
+      const item = ownerImgs.nth(i);
+      await expect(item).toBeVisible();
+      await expect.poll(() => item.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0)).toBe(true);
+    }
     await expectAccessible(page, 'owner dashboard');
 
     // Accept the booking and verify confirmation page reflects Accepted and hides Cancel.

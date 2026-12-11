@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { eq } from 'drizzle-orm';
+import { eq, inArray } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/postgres-js';
 import { migrate } from 'drizzle-orm/postgres-js/migrator';
 import postgres from 'postgres';
@@ -23,8 +23,22 @@ const url = process.env.DATABASE_URL;
 const client = url ? postgres(url, { max: 4 }) : undefined;
 const db = client ? drizzle(client) : undefined;
 
-const JPEG = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46]);
-const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00]);
+// Real minimal decodable 1x1 JPEG and 1x1 PNG images.
+const JPEG = Buffer.from(
+  '/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=',
+  'base64',
+);
+const PNG = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+  'base64',
+);
+
+const createdKeys: string[] = [];
+const trackKey = () => {
+  const key = newCheckoutKey();
+  createdKeys.push(key);
+  return key;
+};
 
 let n = 0;
 const unique = () => `${process.pid}-${Date.now()}-${n++}`;
@@ -32,7 +46,7 @@ const job = store.jobs[0]!; // outlet-or-switch: 1 required photo (outlet-plate)
 
 const input = (overrides: Partial<BookingInput> = {}): BookingInput => ({
   jobId: job.id,
-  key: newCheckoutKey(),
+  key: trackKey(),
   customerName: 'Mara Lind',
   customerPhone: '555-0192',
   customerEmail: `mara-${unique()}@example.com`,
@@ -66,6 +80,9 @@ describe.skipIf(!url)('bookings against Postgres', () => {
     await migrate(db!, { migrationsFolder: 'drizzle' });
   });
   afterAll(async () => {
+    if (db && createdKeys.length > 0) {
+      await db.delete(bookings).where(inArray(bookings.checkoutKey, createdKeys));
+    }
     await client?.end();
   });
 
