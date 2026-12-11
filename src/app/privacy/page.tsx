@@ -9,15 +9,16 @@ export default function Privacy() {
       <div className="k-container k-section">
         <h1 className="k-h2">Privacy</h1>
         <div className="k-prose mt-8">
-          <p>Check this page against what the product really does before launch, and say how someone can have their data deleted.</p>
+          <p>Snapquote stores only what the tradesperson needs to review your job photos and contact you for the visit.</p>
           <h2>What we store</h2>
           <ul>
-            <li>For each order: the plan, the prices and any discount it was placed at, the email address for the receipt, the time, and the payment provider&apos;s reference.</li>
-            <li>Card numbers and security codes are never stored: they go to the payment provider and nowhere else.</li>
-            <li>To limit payment attempts, a scrambled form of your network address for up to a day. It cannot be turned back into the address.</li>
+            <li>For each booking: the job selected, its price range and call-out fee at booking, your name, phone number, email address, street address, preferred days, optional note, booking status, timestamp, and payment provider reference.</li>
+            <li>Photos you upload for the job are stored in the database and served only to the signed-in trades owner and to your private confirmation link. They are never listed publicly.</li>
+            <li>Card numbers and security codes are never stored: they go to the payment provider and nowhere else. In test mode, no money is taken.</li>
+            <li>To limit payment and sign-in attempts, a salted hash of your network address is kept for up to 24 hours. It cannot be turned back into the address.</li>
           </ul>
-          <h2>Contact</h2>
-          <p>Give a way to reach a person.</p>
+          <h2>Deleting your booking</h2>
+          <p>You can cancel a pending booking from your confirmation link. To have a booking and its photos deleted from the database, contact the trades owner directly.</p>
         </div>
       </div>
     </Chrome>

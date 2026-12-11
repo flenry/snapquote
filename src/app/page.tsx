@@ -1,5 +1,7 @@
-import { ButtonLink, CallToAction, Faq, FeatureGrid, Hero, PricingTiers, Section, Stats, Testimonial } from '@/factory/ui/ui';
+import { Badge, ButtonLink, CallToAction, Card, Faq, FeatureGrid, Hero, Section, Stats } from '@/factory/ui/ui';
+import { store } from '@/content/jobs';
 import { site } from '@/content/site';
+import { formatMoney, formatRange } from '@/lib/money';
 import { Chrome } from './chrome';
 import { TestModeBanner } from './test-mode';
 
@@ -9,24 +11,72 @@ export const dynamic = 'force-dynamic';
 export default function Home() {
   return (
     <Chrome>
-      {/* The home page shows prices and "Choose" links, so it says test mode too. */}
       <TestModeBanner />
       <Hero
         badge={site.hero.badge}
         title={site.hero.title}
         lead={site.hero.lead}
-        actions={<>
-          <a className="k-btn k-btn-lg k-tint-2" href={site.action.href}>{site.action.label}</a>
-          <ButtonLink variant="secondary" size="lg" href={site.hero.secondary.href}>{site.hero.secondary.label}</ButtonLink>
-        </>}
+        actions={
+          <>
+            <a className="k-btn k-btn-lg k-tint-2" href={site.action.href}>
+              {site.action.label}
+            </a>
+            <ButtonLink variant="secondary" size="lg" href={site.hero.secondary.href}>
+              {site.hero.secondary.label}
+            </ButtonLink>
+          </>
+        }
       />
-      <section className="k-container py-12 sm:py-16" aria-label="In short"><Stats items={site.stats} /></section>
-      <Section id="features" eyebrow={site.features.eyebrow} title={site.features.title} lead={site.features.lead}>
-        <FeatureGrid items={site.features.items} />
+      <section className="k-container py-12 sm:py-16" aria-label="In short">
+        <Stats items={site.stats} />
+      </section>
+      <Section id="jobs" eyebrow={site.jobs.eyebrow} title={site.jobs.title} lead={site.jobs.lead}>
+        <div className="grid items-stretch gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6">
+          {store.jobs.map((job) => (
+            <Card
+              key={job.id}
+              tint={job.featured ? 1 : undefined}
+              raised={job.featured}
+              className="flex flex-col gap-5"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <h3 className="k-h3">{job.name}</h3>
+                {job.badge ? <Badge>{job.badge}</Badge> : null}
+              </div>
+              <div>
+                <p className="k-price">{formatRange(job.priceMin, job.priceMax)}</p>
+                <p className={job.featured ? 'k-small mt-1 opacity-90' : 'k-small k-muted mt-1'}>
+                  {formatMoney(job.calloutFee)} call-out fee · {job.duration}
+                </p>
+              </div>
+              <p className={job.featured ? undefined : 'k-muted'}>{job.summary}</p>
+              <ul className="k-ticks">
+                {job.photoPrompts.map((prompt) => (
+                  <li key={prompt.id}>
+                    {prompt.label}
+                    {prompt.required ? '' : ' (optional)'}
+                  </li>
+                ))}
+              </ul>
+              <div className="mt-auto pt-2">
+                <a
+                  className={`k-btn w-full ${job.featured ? 'k-tint-2' : 'k-btn-secondary'}`}
+                  href={`/book?job=${job.id}`}
+                >
+                  Book {job.name}
+                </a>
+              </div>
+            </Card>
+          ))}
+        </div>
       </Section>
-      <section className="k-container k-section !pt-0" aria-label="What people say"><Testimonial {...site.testimonial} /></section>
-      <Section id="pricing" eyebrow={site.pricing.eyebrow} title={site.pricing.title} lead={site.pricing.lead}>
-        <PricingTiers tiers={site.pricing.tiers} />
+      <Section
+        id="how-it-works"
+        eyebrow={site.howItWorks.eyebrow}
+        title={site.howItWorks.title}
+        lead={site.howItWorks.lead}
+      >
+        <FeatureGrid items={site.howItWorks.items} />
       </Section>
       <Section id="questions" eyebrow={site.questions.eyebrow} title={site.questions.title}>
         <Faq items={site.questions.items} />

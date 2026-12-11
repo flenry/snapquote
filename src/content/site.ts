@@ -1,105 +1,159 @@
-import { store } from './plans';
-import { formatMoney } from '@/lib/money';
+import type { BookingStatus } from '@/lib/bookings';
 
 /**
- * Everything the site says, in one file (prices and plans are in plans.ts). Replace the placeholder copy with the product's own; the pages only
- * arrange it. Keep sentences short and specific (DESIGN.md, "Words").
+ * Everything Snapquote says, in one file (jobs and prices are in jobs.ts).
+ * Keep copy plain, short and specific (DESIGN.md, "Words"). No emoji.
  */
 export const site = {
-  name: 'snapquote',
-  description: 'One sentence that says what snapquote does and for whom.',
+  name: 'Snapquote',
+  description: 'Photo-first flat-rate booking for small domestic trade jobs. Send photos, see the price range, and book the visit.',
   nav: [
-    { label: 'Features', href: '/#features' },
-    { label: 'Pricing', href: '/pricing' },
+    { label: 'Jobs', href: '/#jobs' },
+    { label: 'How it works', href: '/#how-it-works' },
     { label: 'Questions', href: '/#questions' },
+    { label: 'Owner', href: '/owner' },
   ],
-  action: { label: 'See plans', href: '/pricing' },
+  action: { label: 'Book a job', href: '/#jobs' },
   hero: {
-    badge: 'New',
-    title: 'Say the one thing snapquote does.',
-    lead: 'Then one or two lines on who it is for and what changes for them. Name the outcome, not the technology.',
-    secondary: { label: 'See how it works', href: '/#features' },
+    badge: 'Photo-first flat-rate booking',
+    title: 'Snap photos of the job. Book the visit up front.',
+    lead: 'Pick a common repair, add 1 to 3 phone photos, and pay the minimum call-out fee. No wasted quote visits or back-and-forth calls.',
+    secondary: { label: 'How it works', href: '/#how-it-works' },
   },
   stats: [
-    { figure: '3 min', text: 'to set up' },
-    { figure: '0', text: 'accounts needed to try it' },
-    { figure: '24/7', text: 'it keeps working' },
+    { figure: '2 min', text: 'to snap photos and book' },
+    { figure: 'Upfront', text: 'price range before you pay' },
+    { figure: '0', text: 'accounts needed to book' },
   ],
-  features: {
-    eyebrow: 'Features',
-    title: 'What you can do with it.',
-    lead: 'Three to six things, each one sentence. Lead with the one people came for.',
+  jobs: {
+    eyebrow: 'Common jobs',
+    title: 'Pick your job to see photo prompts and book.',
+    lead: 'Every job shows its typical price range and the minimum call-out fee paid today. The call-out fee is credited toward the final bill.',
+  },
+  howItWorks: {
+    eyebrow: 'How it works',
+    title: 'Three steps instead of an unpaid quote trip.',
+    lead: 'Photos let the tradesperson bring the right parts and confirm the job before driving over.',
     items: [
-      { title: 'The main thing', text: 'Say what it lets someone do, in their words.' },
-      { title: 'The second thing', text: 'One sentence. A fact beats an adjective.' },
-      { title: 'The third thing', text: 'What it saves, prevents or makes possible.' },
-      { title: 'Works where you are', text: 'Phone, laptop, with or without an account.' },
-      { title: 'Yours to keep', text: 'What happens to their data, said plainly.' },
-      { title: 'The one to notice', text: 'A tinted card draws the eye. Use it once.', tint: 2 as const },
+      {
+        title: '1. Pick a common job',
+        text: 'See the realistic price range and the minimum call-out fee before you start.',
+      },
+      {
+        title: '2. Snap 1 to 3 guided photos',
+        text: 'Each job tells you exactly what to photograph, like your fuse box with the door open.',
+        tint: 2 as const,
+      },
+      {
+        title: '3. Pay the call-out fee and confirm',
+        text: 'You get a private confirmation link where you can track status or cancel until accepted.',
+      },
     ],
-  },
-  testimonial: {
-    quote: 'Replace this with something a real person said about a real result.',
-    name: 'Their name',
-    role: 'Their role, their company',
-    initials: 'TN',
-  },
-  pricing: {
-    eyebrow: 'Pricing',
-    title: 'Simple pricing.',
-    lead: 'Say what each plan is for. Prices include everything except tax.',
-    // From plans.ts, monthly; /pricing also shows yearly prices.
-    tiers: store.plans.map((plan) => ({
-      name: plan.name, price: formatMoney(plan.prices.monthly), note: `per month, ${plan.note}`, points: [...plan.points],
-      action: `Choose ${plan.name}`, href: `/checkout?plan=${plan.id}&period=monthly`,
-      ...('featured' in plan ? { featured: plan.featured, badge: plan.badge } : {}),
-    })),
   },
   questions: {
     eyebrow: 'Questions',
-    title: 'Asked before signing up.',
+    title: 'Asked before booking.',
     items: [
-      { question: 'What does it cost?', answer: 'Answer in one or two sentences. Link to the pricing section if it helps.' },
-      { question: 'What happens to my data?', answer: 'Say what is stored, where, and how to delete it.' },
-      { question: 'Can I stop at any time?', answer: 'Say yes or no first, then the detail.' },
+      {
+        question: 'What does the call-out fee cover?',
+        answer: 'The call-out fee reserves the visit and is credited toward the final job price. You see the typical total range before booking.',
+      },
+      {
+        question: 'What if I cancel or the tradesperson cannot take the job?',
+        answer: 'You can cancel from your confirmation link any time before the booking is accepted. If you cancel or the booking is declined, the call-out fee would be refunded (in test mode, no money is taken).',
+      },
+      {
+        question: 'Who can see my photos and address?',
+        answer: 'Only the trades owner after signing in and anyone with your private booking link. Photos are never listed publicly.',
+      },
+      {
+        question: 'Is my card charged right now?',
+        answer: 'No. Snapquote runs in test mode right now and accepts only test card numbers. No real money is taken.',
+      },
     ],
   },
-  closing: { title: 'One sentence that asks for the action.', action: 'See plans', href: '/pricing' },
+  closing: {
+    title: 'Ready to get that repair booked?',
+    action: 'See jobs and prices',
+    href: '/#jobs',
+  },
   footer: {
-    note: 'A line about who makes snapquote.',
+    note: 'Photo-first flat-rate booking for solo trades.',
     columns: [
-      { title: 'Product', links: [{ label: 'Features', href: '/#features' }, { label: 'Pricing', href: '/pricing' }, { label: 'Questions', href: '/#questions' }] },
-      { title: 'About', links: [{ label: 'Privacy', href: '/privacy' }] },
+      {
+        title: 'Booking',
+        links: [
+          { label: 'Jobs', href: '/#jobs' },
+          { label: 'How it works', href: '/#how-it-works' },
+          { label: 'Questions', href: '/#questions' },
+        ],
+      },
+      {
+        title: 'Trades owner',
+        links: [
+          { label: 'Owner sign-in', href: '/owner' },
+          { label: 'Privacy', href: '/privacy' },
+        ],
+      },
     ],
-    legal: '© snapquote',
+    legal: '© Snapquote',
   },
-  pricingPage: {
-    title: 'Plans and prices.',
-    lead: 'Pay monthly, or yearly for two months free. Change or stop at any time.',
-  },
-  checkout: {
-    title: 'Checkout',
-    summary: 'Your order',
-    code: { label: 'Discount code', action: 'Apply', unknown: 'That code is not known. Check it, or pay without one.', refused: 'Discount not applied.', remove: 'Remove code' },
-    contact: 'Contact',
-    payment: 'Payment',
-    emailHelp: 'Your receipt goes here.',
-    pay: 'Pay',
+  booking: {
+    title: 'Book your visit',
+    summary: 'Job summary',
+    photosHeading: 'Job photos',
+    photosLead: 'JPEG, PNG or WebP up to 8 MB each. On a phone, tapping Choose photo lets you use your camera.',
+    detailsHeading: 'Your details',
+    paymentHeading: 'Call-out fee payment',
+    payPrefix: 'Pay',
+    paySuffix: 'and book',
     refused: {
-      invalid: 'Payment not taken. Fix what is marked below.',
+      invalid: 'Booking not placed. Fix what is marked below.',
       declined: 'The card was declined. No money was taken. Try another card.',
       'not-a-test-card': 'Test mode takes only the test cards shown above. No money was taken.',
       'rate-limited': 'Too many payment attempts from here in the last hour. Wait an hour and try again.',
     },
-    noPlan: { title: 'Choose a plan first.', text: 'This checkout does not know which plan you want.', action: 'See plans' },
+    noJob: {
+      title: 'Pick a job first.',
+      text: 'This booking page needs a job from the list before it can show photo prompts and pricing.',
+      action: 'See jobs',
+    },
   },
-  receipt: {
-    title: 'Thank you. Your order is in.',
-    lead: 'A copy goes to the address below.',
+  confirmation: {
+    title: 'Your booking is in.',
+    lead: 'Save this private page address to check status or cancel before the tradesperson accepts.',
+    refundNotice: 'In test mode, the call-out fee would be refunded.',
+    cancelHelp: 'You can cancel this booking until the tradesperson accepts it.',
+    cancelAction: 'Cancel booking',
+    statusLabels: {
+      pending: 'Pending review',
+      accepted: 'Accepted',
+      declined: 'Declined',
+      done: 'Done',
+      cancelled: 'Cancelled',
+    } satisfies Record<BookingStatus, string>,
+    statusMessages: {
+      pending: 'The tradesperson will review your photos and mark the booking accepted or declined.',
+      accepted: 'The tradesperson accepted your booking and will follow up to confirm your arrival window.',
+      declined: 'The tradesperson could not take this booking. In test mode, the call-out fee would be refunded.',
+      done: 'This job has been marked done.',
+      cancelled: 'You cancelled this booking. In test mode, the call-out fee would be refunded.',
+    } satisfies Record<BookingStatus, string>,
+  },
+  owner: {
+    title: 'Owner bookings',
+    signInTitle: 'Owner sign-in',
+    signInLead: 'Sign in with the owner password set on the server to review bookings and photos.',
+    notConfigured: 'Owner password is not set yet. Run pnpm owner:password on the server to set it.',
+    wrongPassword: 'That password did not match. Try again.',
+    rateLimited: 'Too many sign-in attempts from here. Wait 15 minutes and try again.',
+    busy: 'Sign-in is busy right now. Try again in a moment.',
+    emptyTitle: 'No bookings yet.',
+    emptyText: 'Customer bookings will appear here newest first with their photos and contact details.',
   },
   testMode: {
     banner: 'Test mode: no money is taken.',
-    cards: 'Pay with the test card 4242 4242 4242 4242, any future expiry and any 3 digits. 4000 0000 0000 0002 is declined.',
-    order: 'Test order: no money was taken.',
+    cards: 'Pay with test card 4242 4242 4242 4242, any future expiry and any 3 digits. 4000 0000 0000 0002 is declined.',
+    order: 'Test booking: no money was taken.',
   },
 };
