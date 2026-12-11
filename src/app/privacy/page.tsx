@@ -18,7 +18,7 @@ export default function Privacy() {
             <li>To limit payment and sign-in attempts, a salted hash of your network address is kept for up to 24 hours. It cannot be turned back into the address.</li>
           </ul>
           <h2>Deleting your booking</h2>
-          <p>You can cancel a pending booking from your confirmation link. To have a booking and its photos deleted from the database, contact the trades owner directly.</p>
+          <p>You can cancel a pending booking from your confirmation link, and permanently delete a cancelled or declined booking and its photos from that same page.</p>
         </div>
       </div>
     </Chrome>
