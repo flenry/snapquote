@@ -272,6 +272,28 @@ export async function cancelBooking(
   return { ok: false, reason: existing ? 'cannot-cancel' : 'not-found' };
 }
 
+/**
+ * Customer permanently deletes a cancelled or declined booking and its cascaded photos.
+ * Refuses deleting pending, accepted, or done bookings.
+ */
+export async function deleteBooking(
+  db: Db,
+  token: string,
+): Promise<{ ok: true } | { ok: false; reason: 'not-found' | 'cannot-delete' }> {
+  if (!TOKEN_PATTERN.test(token)) return { ok: false, reason: 'not-found' };
+  const [deleted] = await db
+    .delete(bookings)
+    .where(and(eq(bookings.token, token), inArray(bookings.status, ['cancelled', 'declined'])))
+    .returning({ id: bookings.id });
+  if (deleted) return { ok: true };
+  const [existing] = await db
+    .select({ id: bookings.id })
+    .from(bookings)
+    .where(eq(bookings.token, token))
+    .limit(1);
+  return { ok: false, reason: existing ? 'cannot-delete' : 'not-found' };
+}
+
 /** Lists all bookings newest first, with their photo metadata (no bytea payload). */
 export async function listBookings(db: Db): Promise<BookingWithPhotos[]> {
   const rows = await db.select().from(bookings).orderBy(desc(bookings.createdAt), desc(bookings.id));

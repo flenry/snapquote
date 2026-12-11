@@ -26,7 +26,8 @@ export default async function BookPage({
     return (
       <Chrome>
         <TestModeBanner />
-        <div className="k-container k-section">
+        <div className="k-container k-section !pt-10">
+          <h1 className="k-h2 mb-8">{site.booking.title}</h1>
           <EmptyState
             title={site.booking.noJob.title}
             text={site.booking.noJob.text}

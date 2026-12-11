@@ -8,7 +8,7 @@ import { getBooking, type BookingStatus } from '@/lib/bookings';
 import { formatMoney, formatRange } from '@/lib/money';
 import { Chrome } from '../../chrome';
 import { TestModeBanner } from '../../test-mode';
-import { cancelBookingAction } from './actions';
+import { cancelBookingAction, deleteBookingAction } from './actions';
 
 export const metadata: Metadata = { title: 'Booking confirmation', robots: { index: false } };
 export const dynamic = 'force-dynamic';
@@ -21,7 +21,9 @@ export default async function BookingConfirmation({ params }: { params: Promise<
 
   const status = booking.status as BookingStatus;
   const statusLabel = site.confirmation.statusLabels[status] ?? booking.status;
+  const statusTitle = site.confirmation.statusTitles[status] ?? site.confirmation.statusTitles.pending;
   const statusMessage = site.confirmation.statusMessages[status] ?? '';
+  const canDelete = status === 'cancelled' || status === 'declined';
 
   const rows: [string, string][] = [
     ['Job', booking.jobName],
@@ -50,9 +52,11 @@ export default async function BookingConfirmation({ params }: { params: Promise<
             </p>
           ) : null}
         </div>
-        <h1 className="k-h2 mt-4">{site.confirmation.title}</h1>
+        <h1 className="k-h2 mt-4">{statusTitle}</h1>
         <p className="k-lead mt-4 max-w-[44rem]">{statusMessage}</p>
-        <p className="k-small k-muted mt-3 max-w-[44rem]">{site.confirmation.lead}</p>
+        {status === 'pending' ? (
+          <p className="k-small k-muted mt-3 max-w-[44rem]">{site.confirmation.lead}</p>
+        ) : null}
 
         <div className="mt-8 grid items-start gap-8 lg:grid-cols-[1.1fr_0.9fr]">
           <Card>
@@ -106,6 +110,25 @@ export default async function BookingConfirmation({ params }: { params: Promise<
                     {site.confirmation.cancelAction}
                   </Button>
                 </form>
+              </Card>
+            ) : null}
+
+            {canDelete ? (
+              <Card quiet className="grid gap-4">
+                <h2 className="k-h3">{site.confirmation.deleteHeading}</h2>
+                <p className="k-small k-muted">{site.confirmation.deleteHelp}</p>
+                <details>
+                  <summary className="k-btn k-btn-secondary w-fit whitespace-normal text-center list-none [&::-webkit-details-marker]:hidden">
+                    {site.confirmation.deleteAction}
+                  </summary>
+                  <div className="mt-4 grid gap-4">
+                    <p className="k-small k-muted">{site.confirmation.deleteConfirmText}</p>
+                    <form action={deleteBookingAction}>
+                      <input type="hidden" name="token" value={booking.token} />
+                      <Button type="submit">{site.confirmation.deleteConfirmAction}</Button>
+                    </form>
+                  </div>
+                </details>
               </Card>
             ) : null}
           </div>
