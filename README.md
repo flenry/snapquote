@@ -35,6 +35,20 @@ printf 'your-strong-password\n' | node scripts/owner-password.mjs
 
 Rotating the password clears all existing owner sessions.
 
+## Seeding demo bookings
+
+Add one fictional pending test booking with a sample photo for each job (idempotent; skips any already present):
+
+```sh
+DATABASE_URL=... pnpm demo:seed
+```
+
+Inside the production standalone container:
+
+```sh
+node scripts/demo-seed.mjs
+```
+
 ## Running locally
 
 ```sh
