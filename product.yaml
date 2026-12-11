@@ -1,0 +1,18 @@
+name: snapquote
+description: snapquote, from the factory's pricing-checkout template
+stack:
+  web: next
+  backend: next
+  database: postgres
+runtime:
+  port: 3000
+  healthPath: /api/health
+deploy:
+  vm: snapquote
+  hostname: snapquote.exe.xyz
+factory:
+  version: 0.1.6
+  ciImage: 127.0.0.1:5000/factory-ci-node@sha256:ff1454e637658e7704e170e8b97c45b5c44333f7f8e36b18e6b3fc6776cac1c1
+  modules:
+    - name: ui
+      version: 0.8.1

@@ -1,0 +1,138 @@
+/* Factory theme "Soft" (see DESIGN.md). Soft: for consumer-facing and landing-led products (waitlists, marketing sites, playful tools).
+   Tinted ground, no lines, flat coloured cards, large regular-weight type, pills.
+   A theme only sets tokens; kit.css and the components read them. Light by default; dark follows the device, or
+   the classes .dark and .light on <html>. The typeface is bundled (SIL Open Font License, see fonts/OFL-dm-sans.txt). */
+@font-face {
+  font-family: 'DM Sans Variable';
+  font-style: normal;
+  font-weight: 100 1000;
+  src: url('../fonts/dm-sans-latin-wght-normal.woff2') format('woff2-variations');
+  font-display: swap;
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+@font-face {
+  font-family: 'DM Sans Variable';
+  font-style: normal;
+  font-weight: 100 1000;
+  src: url('../fonts/dm-sans-latin-ext-wght-normal.woff2') format('woff2-variations');
+  font-display: swap;
+  unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;
+}
+
+:root {
+  --bg: #eef5f0;
+  --surface: #fbfdfb;
+  --surface-2: #e0ede4;
+  --fg: #16362a;
+  --muted: #4a6558;
+  --line: #e0ede4;
+  --field-line: #6f8a7c;
+  --link: #16362a;
+  --danger: #b42318;
+  --primary: #7fd3a6;
+  --primary-fg: #16362a;
+  --secondary: #d3ecdd;
+  --secondary-fg: #16362a;
+  --accent: #7fd3a6;
+  --accent-fg: #16362a;
+  --accent-soft: #d3ecdd;
+  --accent-soft-fg: #16362a;
+  --tint-1: #16362a;
+  --tint-1-fg: #f4fbf6;
+  --tint-2: #7fd3a6;
+  --tint-2-fg: #16362a;
+  --tint-3: #ffe9a8;
+  --tint-3-fg: #2e2508;
+  --tint-4: #ffd6cf;
+  --tint-4-fg: #3d1a13;
+  --font-display: 'DM Sans Variable', system-ui, sans-serif;
+  --font-body: 'DM Sans Variable', system-ui, sans-serif;
+  --font-h3: 'DM Sans Variable', system-ui, sans-serif;
+  --weight-h3: 400;
+  --weight-display: 400;
+  --weight-strong: 500;
+  --tracking-display: -0.03em;
+  --leading-display: 1.06;
+  --size-display: 88px;
+  --size-display-min: 40px;
+  --size-h2: 64px;
+  --size-h2-min: 32px;
+  --size-h3: 26px;
+  --size-lead: 21px;
+  --size-body: 18px;
+  --size-small: 15px;
+  --border-w: 0px;
+  --radius-control: 999px;
+  --radius-card: 28px;
+  --radius-panel: 36px;
+  --shadow-card: none;
+  --shadow-raised: none;
+  --control-h: 52px;
+  --control-h-lg: 68px;
+  --control-pad: 28px;
+  --space-section: 112px;
+  --space-page: 48px;
+  --max-content: 1320px;
+  --card-pad: 40px;
+  --dur: 400ms;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --press-scale: 0.98;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not(.light) {
+    --bg: #0f241b;
+    --surface: #173327;
+    --surface-2: #1f4233;
+    --fg: #f1f8f3;
+    --muted: #a8c3b5;
+    --line: #1f4233;
+    --field-line: #7fa392;
+    --link: #f1f8f3;
+    --danger: #ffb8b1;
+    --primary: #8fdcb2;
+    --primary-fg: #0f241b;
+    --secondary: #2a5441;
+    --secondary-fg: #f1f8f3;
+    --accent: #8fdcb2;
+    --accent-fg: #0f241b;
+    --accent-soft: #2a5441;
+    --accent-soft-fg: #f1f8f3;
+    --tint-1: #f1f8f3;
+    --tint-1-fg: #0f241b;
+    --tint-2: #8fdcb2;
+    --tint-2-fg: #0f241b;
+    --tint-3: #ffe9a8;
+    --tint-3-fg: #2e2508;
+    --tint-4: #ffd6cf;
+    --tint-4-fg: #3d1a13;
+  }
+}
+
+:root.dark {
+  --bg: #0f241b;
+  --surface: #173327;
+  --surface-2: #1f4233;
+  --fg: #f1f8f3;
+  --muted: #a8c3b5;
+  --line: #1f4233;
+  --field-line: #7fa392;
+  --link: #f1f8f3;
+  --danger: #ffb8b1;
+  --primary: #8fdcb2;
+  --primary-fg: #0f241b;
+  --secondary: #2a5441;
+  --secondary-fg: #f1f8f3;
+  --accent: #8fdcb2;
+  --accent-fg: #0f241b;
+  --accent-soft: #2a5441;
+  --accent-soft-fg: #f1f8f3;
+  --tint-1: #f1f8f3;
+  --tint-1-fg: #0f241b;
+  --tint-2: #8fdcb2;
+  --tint-2-fg: #0f241b;
+  --tint-3: #ffe9a8;
+  --tint-3-fg: #2e2508;
+  --tint-4: #ffd6cf;
+  --tint-4-fg: #3d1a13;
+}
