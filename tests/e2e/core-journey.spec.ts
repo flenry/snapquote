@@ -1,3 +1,4 @@
+import { resolve } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { expectAccessible, expectHouseTypeface } from './a11y';
 import { store } from '../../src/content/jobs';
@@ -7,11 +8,7 @@ import { formatMoney, formatRange } from '../../src/lib/money';
 const job = store.jobs[0]!; // outlet-or-switch: 1 required photo, 1 optional photo
 const card = { paid: '4242 4242 4242 4242', declined: '4000 0000 0000 0002' };
 
-// Minimal valid 1x1 PNG image (67 bytes).
-const VALID_PNG = Buffer.from(
-  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
-  'base64',
-);
+const DEMO_PHOTO = resolve(process.cwd(), `demo/photos/${job.id}.jpg`);
 
 const banner = (page: Page) => page.getByRole('note', { name: 'Test mode' });
 
@@ -85,21 +82,13 @@ test('customer books with photos, pays call-out fee, confirms, cancels, and owne
   const promptCard = page.locator(`[data-photo-prompt="${requiredPrompt.id}"]`);
   await expect(promptCard).toContainText(/JPEG, PNG or WebP/i);
 
-  // Upload valid PNG -> preview + Replace/Remove appear; Remove clears it; re-upload for checkout.
-  await photoInput.setInputFiles({
-    name: 'outlet.png',
-    mimeType: 'image/png',
-    buffer: VALID_PNG,
-  });
+  // Upload valid sample JPEG -> preview + Replace/Remove appear; Remove clears it; re-upload for checkout.
+  await photoInput.setInputFiles(DEMO_PHOTO);
   await expect(promptCard.getByRole('button', { name: 'Replace photo' })).toBeVisible();
   await expect(promptCard.getByRole('button', { name: 'Remove photo' })).toBeVisible();
   await promptCard.getByRole('button', { name: 'Remove photo' }).click();
   await expect(promptCard.getByRole('button', { name: 'Remove photo' })).toBeHidden();
-  await photoInput.setInputFiles({
-    name: 'outlet-final.png',
-    mimeType: 'image/png',
-    buffer: VALID_PNG,
-  });
+  await photoInput.setInputFiles(DEMO_PHOTO);
 
   // 3. Invalid fields show top error summary + field messages, never echo card number.
   await fillCustomerAndCard(page, {
@@ -157,24 +146,20 @@ test('customer books with photos, pays call-out fee, confirms, cancels, and owne
   expect((await request.get(`/api/photos/${photoId}?token=${'a'.repeat(43)}`)).status()).toBe(404);
   const authedPhoto = await request.get(`/api/photos/${photoId}?token=${bookingToken}`);
   expect(authedPhoto.status()).toBe(200);
-  expect(authedPhoto.headers()['content-type']).toBe('image/png');
+  expect(authedPhoto.headers()['content-type']).toBe('image/jpeg');
   expect(authedPhoto.headers()['cache-control']).toContain('private');
 
   // Idempotency: going back and submitting the same checkout again leads to the same booking URL.
   await page.goBack();
   await expect(payButton).toBeVisible();
-  await photoInput.setInputFiles({ name: 'outlet-final.png', mimeType: 'image/png', buffer: VALID_PNG });
+  await photoInput.setInputFiles(DEMO_PHOTO);
   await fillCustomerAndCard(page, { customerEmail: email });
   await payButton.click();
   await expect(page).toHaveURL(confirmationUrl);
 
   // Customer can cancel a pending booking until the owner accepts.
   await page.goto(`/book?job=${job.id}`);
-  await page.locator(`#photo-input-${requiredPrompt.id}`).setInputFiles({
-    name: 'cancel-test.png',
-    mimeType: 'image/png',
-    buffer: VALID_PNG,
-  });
+  await page.locator(`#photo-input-${requiredPrompt.id}`).setInputFiles(DEMO_PHOTO);
   await fillCustomerAndCard(page, { customerName: 'Cancel Test', customerEmail: `cancel-${Date.now()}@example.com` });
   await payButton.click();
   await expect(page).toHaveURL(/\/bookings\/[A-Za-z0-9_-]{43}$/);
@@ -239,11 +224,7 @@ test('customer books with photos, pays call-out fee, confirms, cancels, and owne
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
   await page.goto(`/book?job=${job.id}`);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
-  await page.locator(`#photo-input-${requiredPrompt.id}`).setInputFiles({
-    name: 'phone.png',
-    mimeType: 'image/png',
-    buffer: VALID_PNG,
-  });
+  await page.locator(`#photo-input-${requiredPrompt.id}`).setInputFiles(DEMO_PHOTO);
   await fillCustomerAndCard(page, { number: card.declined });
   await payButton.click();
   const refusal = page.locator('.k-alert');
