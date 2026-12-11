@@ -1,141 +1,252 @@
 import { expect, test, type Page } from '@playwright/test';
 import { expectAccessible, expectHouseTypeface } from './a11y';
+import { store } from '../../src/content/jobs';
 import { site } from '../../src/content/site';
-import { store } from '../../src/content/plans';
-import { describeYearly, formatMoney, quote } from '../../src/lib/money';
+import { formatMoney, formatRange } from '../../src/lib/money';
 
-const plan = store.plans[1]!;
-const code = store.codes[0]!;
+const job = store.jobs[0]!; // outlet-or-switch: 1 required photo, 1 optional photo
 const card = { paid: '4242 4242 4242 4242', declined: '4000 0000 0000 0002' };
 
-async function fillPayment(page: Page, values: { email?: string; number?: string; expiry?: string; cvc?: string } = {}) {
-  await page.getByLabel('Email').fill(values.email ?? `journey-${Date.now()}@example.com`);
+// Minimal valid 1x1 PNG image (67 bytes).
+const VALID_PNG = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+  'base64',
+);
+
+const banner = (page: Page) => page.getByRole('note', { name: 'Test mode' });
+
+async function fillCustomerAndCard(
+  page: Page,
+  values: {
+    customerName?: string;
+    customerPhone?: string;
+    customerEmail?: string;
+    address?: string;
+    preferredDays?: string;
+    note?: string;
+    number?: string;
+    expiry?: string;
+    cvc?: string;
+  } = {},
+) {
+  await page.getByLabel('Your name').fill(values.customerName ?? 'Mara Lind');
+  await page.getByLabel('Phone number').fill(values.customerPhone ?? '555-0192');
+  await page.getByLabel('Email').fill(values.customerEmail ?? `journey-${Date.now()}@example.com`);
+  await page.getByLabel('Street address').fill(values.address ?? '412 Oak Street, Apt 3B');
+  await page.getByLabel('Preferred days and times').fill(values.preferredDays ?? 'Tue or Thu mornings');
+  await page.getByLabel('Note for the tradesperson (optional)').fill(values.note ?? 'Buzz 3B at the gate.');
   await page.getByLabel('Name on card').fill('Mara Lind');
   await page.getByLabel('Card number').fill(values.number ?? card.paid);
   await page.getByLabel('Expiry date').fill(values.expiry ?? '12 / 39');
   await page.getByLabel('Security code').fill(values.cvc ?? '123');
 }
 
-const banner = (page: Page) => page.getByRole('note', { name: 'Test mode' });
-
-test('a visitor picks a plan, sees what they pay, is refused politely, pays once, and the test is never mistaken for a sale', async ({ page, request }) => {
+test('customer books with photos, pays call-out fee, confirms, cancels, and owner manages bookings', async ({
+  page,
+  request,
+}) => {
   test.setTimeout(300_000);
-  const yearly = quote(plan.id, 'yearly', '');
-  const discounted = quote(plan.id, 'yearly', code.code);
-  if (!yearly.ok || !discounted.ok) throw new Error('the journey needs a priced plan');
 
+  // 1. Home page lists jobs with price range and call-out fee.
   await page.goto('/');
   await expectHouseTypeface(page);
-  await expect(banner(page)).toContainText(site.testMode.banner); // the home page shows prices too
-  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Pricing' }).click();
-  await expect(page).toHaveURL(/\/pricing$/);
   await expect(banner(page)).toContainText(site.testMode.banner);
-  await page.getByRole('link', { name: store.periods.yearly }).click();
-  await expect(page.getByText(formatMoney(plan.prices.yearly), { exact: true })).toBeVisible();
-  await expect(page.getByText(describeYearly(plan.prices, { year: false }), { exact: false }).first()).toBeVisible();
-  await expectAccessible(page, 'pricing, yearly');
-  await page.getByRole('link', { name: `Choose ${plan.name}` }).click();
+  for (const item of store.jobs) {
+    await expect(page.getByRole('heading', { name: item.name })).toBeVisible();
+  }
+  await expect(page.getByText(formatRange(job.priceMin, job.priceMax)).first()).toBeVisible();
+  await expect(page.getByText(`${formatMoney(job.calloutFee)} call-out fee`).first()).toBeVisible();
+  await expectAccessible(page, 'home');
 
-  // What they pay, before paying: subtotal, tax, total, and a button that names the amount.
-  await expect(page).toHaveURL(new RegExp(`/checkout\\?plan=${plan.id}&period=yearly`));
+  // Start booking for the first job.
+  await page.getByRole('link', { name: `Book ${job.name}` }).click();
+  await expect(page).toHaveURL(new RegExp(`/book\\?job=${job.id}$`));
+  await expect(banner(page)).toContainText(site.testMode.banner);
   await expect(banner(page)).toContainText(site.testMode.cards);
-  const summary = page.locator('dl').first();
-  await expect(summary).toContainText(formatMoney(yearly.totals.subtotal));
-  await expect(summary).toContainText(formatMoney(yearly.totals.tax));
-  await expect(summary).toContainText(formatMoney(yearly.totals.total));
-  await expect(page.getByRole('button', { name: `${site.checkout.pay} ${formatMoney(yearly.totals.total)}` })).toBeVisible();
-  await expect(page.getByText(describeYearly(plan.prices), { exact: true })).toBeVisible();
-  await expectAccessible(page, 'checkout');
+  await expect(page.locator('dl').first()).toContainText(formatRange(job.priceMin, job.priceMax));
+  await expect(page.locator('dl').first()).toContainText(formatMoney(job.calloutFee));
+  const payButton = page.getByRole('button', {
+    name: `${site.booking.payPrefix} ${formatMoney(job.calloutFee)} ${site.booking.paySuffix}`,
+  });
+  await expect(payButton).toBeVisible();
+  await expectAccessible(page, 'booking page');
 
-  // A code that is not known is explained at the field; the right one lowers the total.
-  await page.getByLabel(site.checkout.code.label).fill('NOPE');
-  await page.getByRole('button', { name: site.checkout.code.action }).click();
-  await expect(page.getByLabel(site.checkout.code.label)).toHaveAccessibleDescription(new RegExp(site.checkout.code.unknown.replace(/[.]/g, '\\.')));
-  await expect(page.locator('.k-alert')).toContainText(site.checkout.code.refused);
-  await expect(page.locator('.k-alert').getByRole('link', { name: new RegExp(site.checkout.code.label) })).toHaveAttribute('href', '#code');
-  await expect(page.getByLabel(site.checkout.code.label)).toHaveAttribute('aria-invalid', 'true');
-  await page.getByLabel(site.checkout.code.label).fill(code.code.toLowerCase());
-  await page.getByRole('button', { name: site.checkout.code.action }).click();
-  await expect(page.getByText(`${code.code} · ${code.label}`)).toBeVisible();
-  await expect(summary).toContainText(`−${formatMoney(discounted.totals.discount)}`);
-  const pay = page.getByRole('button', { name: `${site.checkout.pay} ${formatMoney(discounted.totals.total)}` });
-  await expect(pay).toBeVisible();
+  // 2. Photo prompts: accept="image/*", refused file says why next to it, valid photo can be replaced/removed.
+  const requiredPrompt = job.photoPrompts[0]!;
+  const photoInput = page.locator(`#photo-input-${requiredPrompt.id}`);
+  await expect(photoInput).toHaveAttribute('accept', 'image/*');
 
-  // Wrong fields: a summary that links to each, a message at each, and the card number never sent back.
-  await fillPayment(page, { email: 'not-an-address', number: '4242 4242 4242 4241', cvc: '1' });
-  await pay.click();
-  await expect(page.locator('.k-alert')).toContainText(site.checkout.refused.invalid);
-  for (const label of ['Email', 'Card number', 'Security code']) await expect(page.getByLabel(label)).toHaveAttribute('aria-invalid', 'true');
+  // Upload invalid file (plain text) -> refused right next to prompt.
+  await photoInput.setInputFiles({
+    name: 'not-a-photo.txt',
+    mimeType: 'text/plain',
+    buffer: Buffer.from('just some text'),
+  });
+  const promptCard = page.locator(`[data-photo-prompt="${requiredPrompt.id}"]`);
+  await expect(promptCard).toContainText(/JPEG, PNG or WebP/i);
+
+  // Upload valid PNG -> preview + Replace/Remove appear; Remove clears it; re-upload for checkout.
+  await photoInput.setInputFiles({
+    name: 'outlet.png',
+    mimeType: 'image/png',
+    buffer: VALID_PNG,
+  });
+  await expect(promptCard.getByRole('button', { name: 'Replace photo' })).toBeVisible();
+  await expect(promptCard.getByRole('button', { name: 'Remove photo' })).toBeVisible();
+  await promptCard.getByRole('button', { name: 'Remove photo' }).click();
+  await expect(promptCard.getByRole('button', { name: 'Remove photo' })).toBeHidden();
+  await photoInput.setInputFiles({
+    name: 'outlet-final.png',
+    mimeType: 'image/png',
+    buffer: VALID_PNG,
+  });
+
+  // 3. Invalid fields show top error summary + field messages, never echo card number.
+  await fillCustomerAndCard(page, {
+    customerEmail: 'not-an-email',
+    number: '4242 4242 4242 4241',
+    cvc: '1',
+  });
+  await payButton.click();
+  await expect(page.locator('.k-alert')).toContainText(site.booking.refused.invalid);
+  for (const label of ['Email', 'Card number', 'Security code']) {
+    await expect(page.getByLabel(label)).toHaveAttribute('aria-invalid', 'true');
+  }
   await expect(page.getByLabel('Card number')).toHaveValue('');
   expect(await page.content()).not.toContain('4242 4242 4242 4241');
-  await expect(page.getByLabel('Email')).toHaveValue('not-an-address');
-  await expectAccessible(page, 'checkout with errors');
+  await expectAccessible(page, 'booking with errors');
 
-  // A declined card stores nothing and says no money was taken.
-  await fillPayment(page, { number: card.declined });
-  await pay.click();
-  await expect(page.locator('.k-alert')).toContainText(site.checkout.refused.declined);
+  // 4. Declined test card stores nothing and says no money was taken.
+  await fillCustomerAndCard(page, { number: card.declined });
+  await payButton.click();
+  await expect(page.locator('.k-alert')).toContainText(site.booking.refused.declined);
 
-  // Paid: the receipt shows the same total and says it was a test.
+  // 5. Paid test booking -> unguessable confirmation URL with job, range, fee, photo, status.
   const email = `journey-${Date.now()}@example.com`;
-  await fillPayment(page, { email });
-  await pay.click();
-  await expect(page).toHaveURL(/\/orders\/[A-Za-z0-9_-]{43}$/);
-  const receipt = page.url();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText(site.receipt.title);
+  await fillCustomerAndCard(page, { customerEmail: email });
+  await payButton.click();
+  await expect(page).toHaveURL(/\/bookings\/[A-Za-z0-9_-]{43}$/);
+  const confirmationUrl = page.url();
+  const bookingToken = confirmationUrl.split('/bookings/')[1]!;
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(site.confirmation.title);
   await expect(page.getByText(site.testMode.order)).toBeVisible();
   await expect(banner(page)).toBeVisible();
-  await expect(page.locator('dl')).toContainText(formatMoney(discounted.totals.total));
+  await expect(page.locator('[data-booking-status="pending"]')).toHaveText('Pending review');
+  await expect(page.locator('dl')).toContainText(job.name);
+  await expect(page.locator('dl')).toContainText(formatRange(job.priceMin, job.priceMax));
+  await expect(page.locator('dl')).toContainText(formatMoney(job.calloutFee));
   await expect(page.locator('dl')).toContainText(email);
-  await expectAccessible(page, 'receipt');
 
-  // Sending the same checkout again leads to the same order, not a second one.
+  const img = page.locator('figure img').first();
+  await expect(img).toBeVisible();
+  const imgSrc = await img.getAttribute('src');
+  expect(imgSrc).toMatch(/^\/api\/photos\/\d+\?token=/);
+  const photoId = imgSrc!.match(/^\/api\/photos\/(\d+)/)![1]!;
+  expect(await img.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0)).toBe(true);
+  await expectAccessible(page, 'confirmation');
+
+  // Photo access control: denied without token or with wrong token, allowed with booking token.
+  expect((await request.get(`/api/photos/${photoId}`)).status()).toBe(404);
+  expect((await request.get(`/api/photos/${photoId}?token=${'a'.repeat(43)}`)).status()).toBe(404);
+  const authedPhoto = await request.get(`/api/photos/${photoId}?token=${bookingToken}`);
+  expect(authedPhoto.status()).toBe(200);
+  expect(authedPhoto.headers()['content-type']).toBe('image/png');
+  expect(authedPhoto.headers()['cache-control']).toContain('private');
+
+  // Idempotency: going back and submitting the same checkout again leads to the same booking URL.
   await page.goBack();
-  await expect(pay).toBeVisible();
-  await fillPayment(page, { email });
-  await pay.click();
-  await expect(page).toHaveURL(receipt);
+  await expect(payButton).toBeVisible();
+  await photoInput.setInputFiles({ name: 'outlet-final.png', mimeType: 'image/png', buffer: VALID_PNG });
+  await fillCustomerAndCard(page, { customerEmail: email });
+  await payButton.click();
+  await expect(page).toHaveURL(confirmationUrl);
 
+  // Customer can cancel a pending booking until the owner accepts.
+  await page.goto(`/book?job=${job.id}`);
+  await page.locator(`#photo-input-${requiredPrompt.id}`).setInputFiles({
+    name: 'cancel-test.png',
+    mimeType: 'image/png',
+    buffer: VALID_PNG,
+  });
+  await fillCustomerAndCard(page, { customerName: 'Cancel Test', customerEmail: `cancel-${Date.now()}@example.com` });
+  await payButton.click();
+  await expect(page).toHaveURL(/\/bookings\/[A-Za-z0-9_-]{43}$/);
+  await page.getByRole('button', { name: site.confirmation.cancelAction }).click();
+  await expect(page.locator('[data-booking-status="cancelled"]')).toHaveText('Cancelled');
+  await expect(page.getByText(/would be refunded/i)).toBeVisible();
+  await expect(page.getByRole('button', { name: site.confirmation.cancelAction })).toBeHidden();
+
+  // 6. Owner sign-in page (no sign-up page) and optional full owner accept/decline/done flow when OWNER_PASSWORD is set.
+  await page.goto('/owner');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(site.owner.signInTitle);
+  await expect(page.getByRole('link', { name: /sign up/i })).toHaveCount(0);
+  await expectAccessible(page, 'owner sign-in');
+
+  const ownerPassword = process.env.OWNER_PASSWORD;
+  if (ownerPassword) {
+    await page.getByLabel('Owner password').fill('definitely-wrong-password');
+    await page.getByRole('button', { name: 'Sign in' }).click();
+    await expect(page.locator('.k-alert')).toContainText(site.owner.wrongPassword);
+
+    await page.getByLabel('Owner password').fill(ownerPassword);
+    await page.getByRole('button', { name: 'Sign in' }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(site.owner.title);
+
+    const cardForFirst = page.locator(`[data-owner-booking="${bookingToken}"]`);
+    await expect(cardForFirst).toBeVisible();
+    await expect(cardForFirst).toContainText(email);
+    const ownerImg = cardForFirst.locator('figure img').first();
+    await expect(ownerImg).toBeVisible();
+    expect(await ownerImg.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0)).toBe(true);
+    await expectAccessible(page, 'owner dashboard');
+
+    // Accept the booking and verify confirmation page reflects Accepted and hides Cancel.
+    await cardForFirst.getByRole('button', { name: 'Accept' }).click();
+    await expect(cardForFirst.locator('[data-booking-status="accepted"]')).toHaveText('Accepted');
+
+    await page.goto(confirmationUrl);
+    await expect(page.locator('[data-booking-status="accepted"]')).toHaveText('Accepted');
+    await expect(page.getByRole('button', { name: site.confirmation.cancelAction })).toBeHidden();
+
+    // Mark declined (checks refund wording) then mark done, then sign out.
+    await page.goto('/owner');
+    await cardForFirst.getByRole('button', { name: 'Decline' }).click();
+    await expect(cardForFirst.locator('[data-booking-status="declined"]')).toHaveText('Declined');
+    await expect(cardForFirst).toContainText(/would be refunded/i);
+
+    await cardForFirst.getByRole('button', { name: 'Mark done' }).click();
+    await expect(cardForFirst.locator('[data-booking-status="done"]')).toHaveText('Done');
+
+    await page.getByRole('button', { name: 'Sign out' }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(site.owner.signInTitle);
+  }
+
+  // 7. Phone viewport (390px): no horizontal overflow, refusal alert scrolls into view and takes focus.
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto(`/checkout?plan=${plan.id}&period=monthly`);
+  await page.goto('/');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
-  // A refusal must be seen by whoever pressed Pay, at the bottom of a long phone page (found 6 Dec: it was 330px
-  // above the screen and focus was lost, so the form looked reset).
-  await fillPayment(page, { number: card.declined });
-  await page.getByRole('button', { name: new RegExp(`^${site.checkout.pay} `) }).click();
+  await page.goto(`/book?job=${job.id}`);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+  await page.locator(`#photo-input-${requiredPrompt.id}`).setInputFiles({
+    name: 'phone.png',
+    mimeType: 'image/png',
+    buffer: VALID_PNG,
+  });
+  await fillCustomerAndCard(page, { number: card.declined });
+  await payButton.click();
   const refusal = page.locator('.k-alert');
-  await expect(refusal).toContainText(site.checkout.refused.declined);
+  await expect(refusal).toContainText(site.booking.refused.declined);
   await expect(refusal).toBeInViewport({ ratio: 1 });
   await expect(page.locator('[data-refusal]')).toBeFocused();
-  await expectAccessible(page, 'checkout on a phone');
+  await expectAccessible(page, 'booking on phone');
   await page.setViewportSize({ width: 1280, height: 800 });
 
-  // Addresses that are not an order, or not a plan.
-  const missing = await page.goto(`/orders/${'x'.repeat(43)}`);
+  // 8. Missing routes and /api/health.
+  const missing = await page.goto(`/bookings/${'x'.repeat(43)}`);
   expect(missing!.status()).toBe(404);
-  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-  await page.goto('/checkout?plan=gold&period=monthly');
-  await expect(page.getByText(site.checkout.noPlan.title)).toBeVisible();
+  await page.goto('/book?job=nonexistent');
+  await expect(page.getByText(site.booking.noJob.title)).toBeVisible();
 
   const health = await request.get('/api/health');
   expect(await health.json()).toMatchObject({ status: 'ok', commit: expect.stringMatching(/\S/) });
-});
-
-test('choosing, paying and reading the receipt work without JavaScript', async ({ browser }) => {
-  const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
-  const page = await context.newPage();
-  await page.goto(`/pricing?period=monthly`);
-  await page.getByRole('link', { name: `Choose ${plan.name}` }).click();
-  await page.getByLabel(site.checkout.code.label).fill(code.code);
-  await page.getByRole('button', { name: site.checkout.code.action }).click();
-  await expect(page.getByText(`${code.code} · ${code.label}`)).toBeVisible();
-  await fillPayment(page, { number: card.declined });
-  await page.getByRole('button', { name: new RegExp(`^${site.checkout.pay} `) }).click();
-  await expect(page.locator('.k-alert')).toContainText(site.checkout.refused.declined);
-  await expect(page.locator('.k-alert')).toBeInViewport({ ratio: 1 }); // the answer page opens at its top
-  await fillPayment(page);
-  await page.getByRole('button', { name: new RegExp(`^${site.checkout.pay} `) }).click();
-  await expect(page).toHaveURL(/\/orders\//);
-  await expect(page.getByText(site.testMode.order)).toBeVisible();
-  await context.close();
 });

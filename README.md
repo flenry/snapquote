@@ -1,33 +1,62 @@
-# snapquote
+# Snapquote
 
-This starter uses Node 24 (24.13 or newer) and pnpm 10.33.0. If needed, install pnpm with `npm install --global pnpm@10.33.0`.
+Photo-first flat-rate booking for solo domestic trades. Built with Next.js 16, PostgreSQL, Drizzle ORM, and Playwright.
+
+Requires Node 24 (24.13 or newer) and pnpm 10.33.0.
 
 ```sh
 pnpm install --frozen-lockfile
 ```
 
-Start local PostgreSQL (Docker with Compose required), export the local development URL and apply the committed migrations:
+## Database setup
+
+Export `DATABASE_URL` pointing to PostgreSQL and apply the committed migrations:
 
 ```sh
-docker compose up -d --wait postgres
 export DATABASE_URL=postgres://factory:factory@127.0.0.1:5432/factory
 pnpm db:migrate
 ```
 
-Production uses an independently configured `DATABASE_URL`. Keep it out of Git. Update the schema in `src/db/schema.ts`, run `pnpm exec drizzle-kit generate`, then commit the generated SQL and journal under `drizzle/`.
+Update `src/db/schema.ts`, run `pnpm exec drizzle-kit generate`, and commit the generated SQL and metadata under `drizzle/`.
 
-Run `pnpm dev` and open <http://localhost:3000>.
+## Setting the owner password
+
+There is no sign-up page. Set or rotate the trades owner password for `/owner` by piping it on stdin (never pass it as a command argument):
+
+```sh
+printf 'your-strong-password\n' | DATABASE_URL=... pnpm owner:password
+```
+
+Inside the production standalone container:
+
+```sh
+printf 'your-strong-password\n' | node scripts/owner-password.mjs
+```
+
+Rotating the password clears all existing owner sessions.
+
+## Running locally
+
+```sh
+pnpm dev
+```
+
+Open <http://localhost:3000>.
 
 ## Checks
 
 ```sh
 pnpm lint
 pnpm typecheck
-pnpm test
+DATABASE_URL=... pnpm test
 pnpm build
 pnpm exec playwright install chromium
 ```
 
-In one terminal, start the production build with `COMMIT_SHA=$(git rev-parse HEAD) pnpm start`. In another, run `BASE_URL=http://localhost:3000 pnpm test:e2e`. Set `BASE_URL` to test another running instance.
+Start the production server with `COMMIT_SHA=$(git rev-parse HEAD) DATABASE_URL=... pnpm start`, then run the end-to-end journey:
 
-The container uses Next.js standalone output and listens on port 3000. Set `COMMIT_SHA` when running it so `/api/health` can identify the release.
+```sh
+BASE_URL=http://localhost:3000 pnpm test:e2e
+```
+
+Pass `OWNER_PASSWORD=...` as well to include the signed-in `/owner` review and accept/decline/done steps in the end-to-end run.

@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { ButtonLink, Card, EmptyState } from '@/factory/ui/ui';
 import { findJob } from '@/content/jobs';
 import { site } from '@/content/site';
@@ -43,9 +44,9 @@ export default async function BookPage({
         <h2 id="summary" className="k-h3">
           {site.booking.summary}
         </h2>
-        <a className="k-link k-small inline-flex min-h-11 items-center" href="/#jobs">
+        <Link className="k-link k-small inline-flex min-h-11 items-center" href="/#jobs">
           Change job
-        </a>
+        </Link>
       </div>
       <div>
         <p className="k-strong">{job.name}</p>

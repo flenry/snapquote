@@ -1,29 +1,39 @@
-# snapquote
+# Snapquote
 
-Scaffolded from the factory's pricing-checkout template: a landing site with plans and prices, a checkout that takes an order end to end, and a receipt. Payment goes through a small provider interface; the template ships only the `test` provider, which takes no money.
+A solo tradesperson's photo-first booking page: the customer picks a common domestic job with its typical price range, answers 1 to 3 guided photo prompts, and pays the minimum call-out fee by card at booking. The trades owner signs in at `/owner` to review each booking with its photos and mark it accepted, declined or done.
 
 ## Goals
 
-- G1: A visitor compares plans, monthly or yearly, and starts checkout for one, on a phone or a laptop, with or without JavaScript.
-- G2: At checkout they see exactly what they will pay (plan, discount, tax, total) and pay with one button that names the amount; anything wrong is explained next to the field it concerns.
-- G3: Paying twice, or twice at once, places one order and charges once. An order keeps the prices it was placed at.
-- G4: Nobody can mistake a test for a sale: while the test provider is in use every page that sells or shows an order says "Test mode: no money is taken", and every order is stored as a test and says so on its receipt.
+- G1: A visitor sees common domestic jobs with their typical price range and call-out fee on the home page and starts a booking for one, on desktop or phone.
+- G2: The booking page asks 1 to 3 guided photo prompts per job; required photos must be provided; JPEG, PNG or WebP up to 8 MB each (verified by magic bytes); a photo can be replaced or removed before paying; a refused photo explains why next to it.
+- G3: The booking collects contact details (name, phone, email), street address, preferred days and an optional note; invalid fields show a top error summary plus a message under each field.
+- G4: Call-out fee payment runs through the test payment provider; "Test mode: no money is taken." appears on every booking page; submitting one booking twice (even concurrently) creates one booking and one charge.
+- G5: Confirmation lives at an unguessable private address showing the job, price range, fee paid, photos and status; the customer can cancel until the owner accepts (status becomes cancelled, noting the fee would be refunded in test mode).
+- G6: The trades owner signs in at `/owner` with a password set on the server via `pnpm owner:password` (no sign-up page), sees bookings newest first with photos and contact details, and marks each accepted, declined or done; declined bookings note that the fee would be refunded. Photos are served only to the signed-in owner and to the booking's own confirmation address.
+- G7: The core journey and accessibility gate pass in CI and against the live site on desktop and phone.
 
 ## Acceptance checks
 
-- G1: `/pricing` shows every plan in `src/content/plans.ts` with its monthly or yearly price; each plan's button opens `/checkout` for that plan and period. At 390 wide nothing scrolls sideways.
-- G2: `/checkout?plan=pro&period=yearly` lists the plan, a subtotal, a tax line and the total; the code `SAVE10` adds a discount line and lowers the total; an unknown code is explained at the field. Paying with 4242 4242 4242 4242 opens a receipt with the same total; 4000 0000 0000 0002 is declined and nothing is stored; wrong fields are listed in a summary and marked at each field; the card number is never sent back into the page.
-- G3: `tests/integration/orders.test.ts`: the same checkout sent three times at once stores one order and charges once; totals always add up (`tests/unit/money.test.ts`, seeded property test, and a database check).
-- G4: With `PAYMENT_PROVIDER` unset or `test`, the home page, `/pricing`, `/checkout` and every receipt carry the banner; orders have `mode = 'test'`. An unknown `PAYMENT_PROVIDER` stops the page with an error instead of falling back to test.
+- G1: `/` lists all jobs from `src/content/jobs.ts` with name, price range, call-out fee and a link to `/book?job=<id>`. At 390px wide nothing scrolls sideways.
+- G2: `/book?job=<id>` displays each photo prompt with its guidance and Required/Optional badge, accepts camera/image uploads (`accept="image/*"`), rejects non-JPEG/PNG/WebP or > 8 MB files with an inline message next to the prompt, and supports replacing or removing a selected photo before paying (`tests/unit/photos.test.ts` and `tests/e2e/core-journey.spec.ts`).
+- G3: Submitting invalid contact, address or card fields shows a top alert linking to each field, marks each invalid field with `aria-invalid="true"` and its message, and never echoes the card number back.
+- G4: `tests/integration/bookings.test.ts` verifies concurrent submissions with the same checkout key create one booking and charge once; `TestModeBanner` renders on `/`, `/book`, `/bookings/[token]` and `/owner`.
+- G5: Paying with `4242 4242 4242 4242` redirects to `/bookings/<43-char-token>` with all details and photos; clicking Cancel booking while pending sets status to `cancelled` and hides the cancel button; once accepted by the owner, cancelling is refused.
+- G6: `tests/integration/owner-auth.test.ts` verifies scrypt hashing, session cookies, session invalidation on password rotation, and rate limits; `/api/photos/[id]` returns 404 without a valid booking token or owner session and `Cache-Control: private, no-store` when authorized.
+- G7: `tests/e2e/core-journey.spec.ts` runs `expectAccessible` (light and dark, at rest and focused, 44px targets, 4.5:1 contrast) and `expectHouseTypeface` across every screen.
 
 ## Core journey
 
-Home → pricing (yearly) → checkout → wrong code → right code → wrong fields → declined card → paid → receipt → paying the same checkout again → a phone → a wrong receipt address. (`tests/e2e/core-journey.spec.ts`)
+Home → pick a job → refused photo → valid photo upload, remove and re-upload → invalid fields → declined card → pay call-out fee → confirmation page with photos → private photo access check → idempotent double-submit → customer cancel → owner sign-in, accept, decline and mark done → phone viewport → missing routes and `/api/health`. (`tests/e2e/core-journey.spec.ts`)
 
 ## First-release scope
 
-Replace the plans, prices, codes and tax in `src/content/plans.ts` and the copy in `src/content/site.ts`, then rewrite this brief. Real payments need a provider in `src/lib/payments/` (for example Stripe Checkout) and the owner's approval of an account; until then the site stays in test mode. Not included: accounts, subscriptions that renew, refunds, invoices, sending the receipt email, express payment buttons.
+Included: 5 domestic trade jobs in USD, guided photo uploads stored in PostgreSQL `bytea`, test-mode call-out fee payment, private confirmation page with customer cancel-before-accept, single-owner dashboard at `/owner` with CLI password setup (`pnpm owner:password`).
+
+Not included in first release: real card payments (Stripe or another live provider), email/SMS notifications, multiple trades owners or accounts, booking calendars, editing a booking after payment.
 
 ## Reuse decisions
 
-- Reused the factory landing template, the UI kit with its theme, the hosted accessibility gate and the pinned CI workflow; the hourly attempt limit follows the waiting-list template.
+- Reused the Soft theme UI kit (`src/factory/ui/`), payment provider interface and test provider (`src/lib/payments/`), test-mode banner (`src/app/test-mode.tsx`), per-visitor IP resolution (`src/lib/visitor.ts`), idempotent checkout locking pattern (`src/lib/bookings.ts`), and the hosted accessibility gate (`tests/e2e/a11y.ts`).
+- Reused the scrypt password hashing, attempt-limit, and PostgreSQL session cookie architecture (`src/lib/auth/`) adapted for a single trades owner.
+- New: magic-byte photo validation (`src/lib/photos.ts`), PostgreSQL `bytea` photo storage (`booking_photos`) so photos back up with the single database with no extra object storage service, authenticated photo route (`src/app/api/photos/[id]/route.ts`), and the `pnpm owner:password` stdin CLI (`scripts/owner-password.mjs`).
