@@ -18,8 +18,6 @@ export interface Job {
   priceMin: number;
   priceMax: number;
   calloutFee: number;
-  featured?: boolean;
-  badge?: string;
   photoPrompts: readonly PhotoPrompt[];
 }
 
@@ -58,7 +56,6 @@ export const store = {
       priceMin: 16000,
       priceMax: 32000,
       calloutFee: 7500,
-      featured: true,
       photoPrompts: [
         {
           id: 'ceiling-spot',

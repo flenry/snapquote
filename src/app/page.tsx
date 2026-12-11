@@ -1,4 +1,4 @@
-import { Badge, ButtonLink, CallToAction, Card, Faq, FeatureGrid, Hero, Section, Stats } from '@/factory/ui/ui';
+import { ButtonLink, CallToAction, Card, Faq, FeatureGrid, Hero, Section, Stats } from '@/factory/ui/ui';
 import { store } from '@/content/jobs';
 import { site } from '@/content/site';
 import { formatMoney, formatRange } from '@/lib/money';
@@ -33,23 +33,15 @@ export default function Home() {
       <Section id="jobs" eyebrow={site.jobs.eyebrow} title={site.jobs.title} lead={site.jobs.lead}>
         <div className="grid items-stretch gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6">
           {store.jobs.map((job) => (
-            <Card
-              key={job.id}
-              tint={job.featured ? 1 : undefined}
-              raised={job.featured}
-              className="flex flex-col gap-5"
-            >
-              <div className="flex items-start justify-between gap-3">
-                <h3 className="k-h3">{job.name}</h3>
-                {job.badge ? <Badge>{job.badge}</Badge> : null}
-              </div>
+            <Card key={job.id} className="flex flex-col gap-5">
+              <h3 className="k-h3">{job.name}</h3>
               <div>
                 <p className="k-price">{formatRange(job.priceMin, job.priceMax)}</p>
-                <p className={job.featured ? 'k-small mt-1 opacity-90' : 'k-small k-muted mt-1'}>
+                <p className="k-small k-muted mt-1">
                   {formatMoney(job.calloutFee)} call-out fee · {job.duration}
                 </p>
               </div>
-              <p className={job.featured ? undefined : 'k-muted'}>{job.summary}</p>
+              <p className="k-muted">{job.summary}</p>
               <ul className="k-ticks">
                 {job.photoPrompts.map((prompt) => (
                   <li key={prompt.id}>
@@ -60,7 +52,7 @@ export default function Home() {
               </ul>
               <div className="mt-auto pt-2">
                 <a
-                  className={`k-btn w-full ${job.featured ? 'k-tint-2' : 'k-btn-secondary'}`}
+                  className="k-btn k-btn-secondary w-full"
                   href={`/book?job=${job.id}`}
                   aria-label={`Book ${job.name}`}
                 >
