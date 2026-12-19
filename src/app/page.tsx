@@ -1,6 +1,8 @@
+import { demoOnly } from '@/lib/demo-only';
 import { ButtonLink, CallToAction, Card, Faq, FeatureGrid, Hero, Section, Stats } from '@/factory/ui/ui';
 import { store } from '@/content/jobs';
-import { site } from '@/content/site';
+import { demoHome } from '@/content/demo-home';
+import { site as normalHome } from '@/content/site';
 import { formatMoney, formatRange } from '@/lib/money';
 import { Chrome } from './chrome';
 import { TestModeBanner } from './test-mode';
@@ -9,6 +11,8 @@ import { TestModeBanner } from './test-mode';
 export const dynamic = 'force-dynamic';
 
 export default function Home() {
+  const demo = demoOnly();
+  const site = demo ? demoHome : normalHome;
   return (
     <Chrome>
       <TestModeBanner />
@@ -27,9 +31,11 @@ export default function Home() {
           </>
         }
       />
-      <section className="k-container py-12 sm:py-16" aria-label="In short">
-        <Stats items={site.stats} />
-      </section>
+      {!demo && (
+        <section className="k-container py-12 sm:py-16" aria-label="In short">
+          <Stats items={site.stats} />
+        </section>
+      )}
       <Section id="jobs" eyebrow={site.jobs.eyebrow} title={site.jobs.title} lead={site.jobs.lead}>
         <div className="grid items-stretch gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6">
           {store.jobs.map((job) => (
@@ -54,9 +60,9 @@ export default function Home() {
                 <a
                   className="k-btn k-btn-secondary w-full"
                   href={`/book?job=${job.id}`}
-                  aria-label={`Book ${job.name}`}
+                  aria-label={`${demo ? 'Preview' : 'Book'} ${job.name}`}
                 >
-                  Book this job
+                  {demo ? 'Preview sample' : 'Book this job'}
                 </a>
               </div>
             </Card>

@@ -1,3 +1,4 @@
+import { demoOnly } from '@/lib/demo-only';
 import { NextResponse, type NextRequest } from 'next/server';
 
 /**
@@ -6,6 +7,9 @@ import { NextResponse, type NextRequest } from 'next/server';
  * product's not-found page answers with HTTP 404.
  */
 export function proxy(request: NextRequest) {
+  if (request.method === 'POST' && request.nextUrl.pathname === '/book' && demoOnly()) {
+    return new NextResponse('Demo only. Booking is disabled.', { status: 403 });
+  }
   try {
     decodeURIComponent(request.nextUrl.pathname);
     return NextResponse.next();

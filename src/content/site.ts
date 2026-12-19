@@ -108,6 +108,7 @@ export const site = {
     payPrefix: 'Pay',
     paySuffix: 'and book',
     refused: {
+      'demo-only': 'Demo only. Booking is disabled. Return to the jobs list to try a sample.',
       invalid: 'Booking not placed. Fix what is marked below.',
       declined: 'The card was declined. No money was taken. Try another card.',
       'not-a-test-card': 'Test mode takes only the test cards shown above. No money was taken.',

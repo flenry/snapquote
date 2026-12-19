@@ -1,6 +1,8 @@
+import { demoOnly } from '@/lib/demo-only';
 import type { Metadata } from 'next';
 import { Chrome } from '../chrome';
 
+export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: 'Privacy' };
 
 export default function Privacy() {
@@ -9,6 +11,12 @@ export default function Privacy() {
       <div className="k-container k-section">
         <h1 className="k-h2">Privacy</h1>
         <div className="k-prose mt-8">
+          {demoOnly() ? (
+            <>
+              <h2>New bookings are disabled</h2>
+              <p>The demo uses fictional details and example photos. It accepts no uploads or payment details and saves no new booking. Existing bookings and owner sign-in are covered below.</p>
+            </>
+          ) : null}
           <p>Snapquote stores only what the tradesperson needs to review your job photos and contact you for the visit.</p>
           <h2>What we store</h2>
           <ul>

@@ -1,6 +1,7 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { eq } from 'drizzle-orm';
-import { bookingPhotos, bookings } from '@/db/schema';
+import { bookAction } from '@/app/book/actions';
+import { attempts, bookingPhotos, bookings } from '@/db/schema';
 import { store } from '@/content/jobs';
 import {
   ATTEMPTS_PER_HOUR,
@@ -73,6 +74,45 @@ describe.skipIf(!url)('bookings against Postgres', () => {
 
   afterAll(async () => {
     await temp?.cleanup();
+  });
+
+  it('blocks demo submissions before reading multipart fields or returning an existing booking', async () => {
+    const prior = input();
+    expect((await placeBooking(temp.db, prior, unique(), testProvider)).ok).toBe(true);
+    const snapshot = async () => JSON.stringify([
+      await temp.db.select().from(bookings),
+      await temp.db.select().from(bookingPhotos),
+      await temp.db.select().from(attempts),
+    ]);
+    const before = await snapshot();
+    const { provider, charges } = counting(testProvider);
+    const fresh = input();
+    const form = new FormData();
+    for (const [key, value] of Object.entries(fresh)) {
+      if (typeof value === 'string') form.set(key, value);
+    }
+    form.set('SNAPQUOTE_DEMO_ONLY', '0');
+    form.set(`photo:${job.photoPrompts[0]!.id}`, new File([JPEG], 'sample.jpg', { type: 'image/jpeg' }));
+    const read = vi.spyOn(form, 'get');
+    try {
+      for (const mode of ['1', 'unexpected', '']) {
+        vi.stubEnv('SNAPQUOTE_DEMO_ONLY', mode);
+        for (const data of [fresh, prior, fresh]) {
+          const result = await placeBooking(temp.db, data, unique(), provider);
+          expect(result.ok).toBe(false);
+          expect(result).toEqual({ ok: false, reason: 'demo-only' });
+        }
+        expect(await bookAction({}, form)).toEqual({ reason: 'demo-only' });
+        expect(read.mock.calls.length).toBe(0);
+        expect(charges()).toBe(0);
+        expect((await snapshot()) === before).toBe(true);
+      }
+      vi.stubEnv('SNAPQUOTE_DEMO_ONLY', '0');
+      expect((await placeBooking(temp.db, fresh, unique(), provider)).ok).toBe(true);
+      expect(charges()).toBe(1);
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 
   it('stores a paid booking with job snapshot, photos, pending status, test mode, and no card digits', async () => {

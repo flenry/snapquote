@@ -37,3 +37,7 @@ Not included in first release: real card payments (Stripe or another live provid
 - Reused the Soft theme UI kit (`src/factory/ui/`), payment provider interface and test provider (`src/lib/payments/`), test-mode banner (`src/app/test-mode.tsx`), per-visitor IP resolution (`src/lib/visitor.ts`), idempotent checkout locking pattern (`src/lib/bookings.ts`), and the hosted accessibility gate (`tests/e2e/a11y.ts`).
 - Reused the scrypt password hashing, attempt-limit, and PostgreSQL session cookie architecture (`src/lib/auth/`) adapted for a single trades owner.
 - New: magic-byte photo validation (`src/lib/photos.ts`), PostgreSQL `bytea` photo storage (`booking_photos`) so photos back up with the single database with no extra object storage service, authenticated photo route (`src/app/api/photos/[id]/route.ts`), and the `pnpm owner:password` stdin CLI (`scripts/owner-password.mjs`).
+
+## Optional booking demo
+
+The server can disable new bookings while preserving existing private confirmations and owner workflows. Each job must lead to a read-only sample and simulated confirmation with no form, upload, charge, token or database write. A stale submission must fail even with a previously successful checkout key. The demo reuses the job catalog, Soft components, test banner and seed fixtures. It shows one photo even when a normal booking requires two. See README for activation and rollback.
