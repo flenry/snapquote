@@ -10,6 +10,8 @@ const card = { paid: '4242 4242 4242 4242', declined: '4000 0000 0000 0002' };
 
 const DEMO_PHOTO = resolve(process.cwd(), `demo/photos/${job.id}.jpg`);
 
+test.skip(process.env.SNAPQUOTE_JOURNEY !== 'booking', 'the public site is a demo; this journey writes bookings');
+
 const banner = (page: Page) => page.getByRole('note', { name: 'Test mode' });
 
 async function fillCustomerAndCard(
