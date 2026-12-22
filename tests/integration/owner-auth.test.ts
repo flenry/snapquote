@@ -59,5 +59,5 @@ describe.skipIf(!url)('owner auth against Postgres', () => {
     }
     const limited = await signInOwner(temp.db, 'valid-owner-password-99', visitor, new Date(start.getTime() + 60_000));
     expect(limited).toEqual({ ok: false, reason: 'rate-limited' });
-  });
+  }, 20_000);
 });
