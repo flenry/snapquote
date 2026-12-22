@@ -1,3 +1,4 @@
+import { demoOnly } from '@/lib/demo-only';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ButtonLink, Card, EmptyState } from '@/factory/ui/ui';
@@ -7,6 +8,7 @@ import { newCheckoutKey } from '@/lib/bookings';
 import { formatMoney, formatRange } from '@/lib/money';
 import { Chrome } from '../chrome';
 import { TestModeBanner } from '../test-mode';
+import { SampleBooking } from './sample-booking';
 import { BookForm } from './book-form';
 
 export const metadata: Metadata = { title: 'Book a job' };
@@ -27,7 +29,7 @@ export default async function BookPage({
       <Chrome>
         <TestModeBanner />
         <div className="k-container k-section !pt-10">
-          <h1 className="k-h2 mb-8">{site.booking.title}</h1>
+          <h1 className="k-h2 mb-8">{demoOnly() ? 'Preview a sample' : site.booking.title}</h1>
           <EmptyState
             title={site.booking.noJob.title}
             text={site.booking.noJob.text}
@@ -37,6 +39,8 @@ export default async function BookPage({
       </Chrome>
     );
   }
+
+  if (demoOnly()) return <SampleBooking job={job} confirmed={params.step === 'confirmation'} />;
 
   const fee = formatMoney(job.calloutFee);
   const summary = (

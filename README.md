@@ -76,4 +76,12 @@ Start the production server with `COMMIT_SHA=$(git rev-parse HEAD) DATABASE_URL=
 BASE_URL=http://localhost:3000 pnpm test:e2e
 ```
 
+This expects the read-only demo and fails if the server accepts bookings. Against a disposable database with normal booking, add `SNAPQUOTE_JOURNEY=booking` to run the full booking journey, which writes bookings.
+
 Pass `OWNER_PASSWORD=...` as well to include the signed-in `/owner` review and accept/decline/done steps in the end-to-end run.
+
+## Read-only booking demo
+
+The Docker image sets `SNAPQUOTE_DEMO_ONLY=1`, so every deployed instance is a demo unless it is started with another value. Elsewhere, set `SNAPQUOTE_DEMO_ONLY=1` in the server process and restart every instance. No rebuild, migration or seed command is needed. To restore normal booking, restart with `SNAPQUOTE_DEMO_ONLY=0` or remove the variable. Any other defined value, including an empty string, disables new bookings. Test payments alone still save bookings and uploaded photos in normal mode.
+
+In demo mode, choose a job at `/#jobs`. The review and simulated confirmation show one example photo per job and fictional details from the seed fixtures. No appointment, charge, booking record or private confirmation link is created. Old forms cannot submit bookings. Existing private links, customer actions, owner access and administrative scripts remain active. This switch does not remove existing data, disable infrastructure logging or prevent a client from sending bytes to the server. Keep sensitive information out of URLs.

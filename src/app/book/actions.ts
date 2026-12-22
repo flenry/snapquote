@@ -1,5 +1,6 @@
 'use server';
 
+import { demoOnly } from '@/lib/demo-only';
 import { redirect } from 'next/navigation';
 import { findJob } from '@/content/jobs';
 import { db } from '@/db/client';
@@ -9,7 +10,7 @@ import { MAX_PHOTO_BYTES } from '@/lib/photos';
 import { clientAddress } from '@/lib/visitor';
 
 export interface BookState {
-  reason?: 'invalid' | 'declined' | 'not-a-test-card' | 'rate-limited';
+  reason?: 'invalid' | 'declined' | 'not-a-test-card' | 'rate-limited' | 'demo-only';
   errors?: Partial<Record<BookingField, string>>;
   values?: {
     customerName: string;
@@ -29,6 +30,7 @@ const field = (form: FormData, name: string, max = 300) => {
 };
 
 export async function bookAction(_: BookState, form: FormData): Promise<BookState> {
+  if (demoOnly()) return { reason: 'demo-only' };
   const jobId = field(form, 'jobId', 100);
   const job = findJob(jobId);
 
@@ -80,6 +82,7 @@ export async function bookAction(_: BookState, form: FormData): Promise<BookStat
   }
 
   const result = await placeBooking(db(), input, await clientAddress(), paymentProvider());
+  if (!result.ok && result.reason === 'demo-only') return { reason: result.reason };
   if (result.ok) redirect(`/bookings/${result.token}`);
 
   return {

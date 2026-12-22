@@ -1,4 +1,5 @@
 /** Placing, reading, cancelling and managing Snapquote bookings. Built on the template's orders.ts pattern. */
+import { demoOnly } from '@/lib/demo-only';
 import { createHash, randomBytes } from 'node:crypto';
 import { and, desc, eq, gt, inArray, lt, sql } from 'drizzle-orm';
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
@@ -59,7 +60,7 @@ export type BookingField =
 export type BookingResult =
   | { ok: true; token: string }
   | { ok: false; reason: 'invalid'; errors: Partial<Record<BookingField, string>> }
-  | { ok: false; reason: 'declined' | 'not-a-test-card' | 'rate-limited' };
+  | { ok: false; reason: 'declined' | 'not-a-test-card' | 'rate-limited' | 'demo-only' };
 
 const KEY = /^[A-Za-z0-9_-]{22,64}$/;
 export const TOKEN_PATTERN = /^[A-Za-z0-9_-]{43}$/;
@@ -111,6 +112,7 @@ export async function placeBooking(
   provider: PaymentProvider,
   now: Date = new Date(),
 ): Promise<BookingResult> {
+  if (demoOnly()) return { ok: false, reason: 'demo-only' };
   const job = findJob(input.jobId);
   const errors: Partial<Record<BookingField, string>> = {};
 
